@@ -1,0 +1,42 @@
+services:
+  rustfs1:
+    image: rustfs/rustfs:latest
+    container_name: rustfs1
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfsadmin}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsadmin123}
+      RUSTFS_RPC_SECRET: ${RUSTFS_RPC_SECRET:-rustfs-rpc-secret-please-change}
+      RUSTFS_UNSAFE_BYPASS_DISK_CHECK: "true"
+      RUSTFS_VOLUMES: http://rustfs{1...2}:9000/data1 http://rustfs{1...2}:9000/data2
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - ./data/container1:/data1
+      - ./data/container1-pool2:/data2
+    restart: unless-stopped
+    networks:
+      - rustfs
+
+  rustfs2:
+    image: rustfs/rustfs:latest
+    container_name: rustfs2
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-rustfsadmin}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-rustfsadmin123}
+      RUSTFS_RPC_SECRET: ${RUSTFS_RPC_SECRET:-rustfs-rpc-secret-please-change}
+      RUSTFS_UNSAFE_BYPASS_DISK_CHECK: "true"
+      RUSTFS_VOLUMES: http://rustfs{1...2}:9000/data1 http://rustfs{1...2}:9000/data2
+    ports:
+      - "9010:9000"
+      - "9011:9001"
+    volumes:
+      - ./data/container2:/data1
+      - ./data/container2-pool2:/data2
+    restart: unless-stopped
+    networks:
+      - rustfs
+
+networks:
+  rustfs:
+    driver: bridge
