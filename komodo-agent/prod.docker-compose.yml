@@ -1,0 +1,51 @@
+name: komodo-agent
+
+services:
+  periphery:
+    image: ghcr.io/moghtech/komodo-periphery:2
+    container_name: komodo-periphery
+    init: true
+    restart: unless-stopped
+
+    environment:
+      TZ: Asia/Jakarta
+
+      # Komodo Core public address
+      PERIPHERY_CORE_ADDRESS: ${KOMODO_CORE_ADDRESS}
+
+      # Unique name for each VM
+      PERIPHERY_CONNECT_AS: ${KOMODO_SERVER_NAME}
+
+      # Onboarding key from Komodo Core
+      PERIPHERY_ONBOARDING_KEY: ${KOMODO_ONBOARDING_KEY}
+
+      # Core public key trust
+      PERIPHERY_CORE_PUBLIC_KEYS: file:/config/keys/core.pub
+
+      # Docker Compose management
+      PERIPHERY_ROOT_DIRECTORY: /etc/komodo
+
+      # Security
+      PERIPHERY_DISABLE_TERMINALS: "true"
+      PERIPHERY_DISABLE_CONTAINER_TERMINALS: "true"
+
+      # Disk reporting
+      PERIPHERY_INCLUDE_DISK_MOUNTS: /etc/hostname
+
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /etc/komodo:/etc/komodo
+      - periphery-keys:/config/keys
+      - /proc:/proc:ro
+
+    labels:
+      komodo.skip: ""
+
+    security_opt:
+      - no-new-privileges:true
+
+    logging:
+      driver: local
+
+volumes:
+  periphery-keys:
