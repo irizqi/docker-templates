@@ -1,0 +1,25 @@
+name: meilisearch-local
+
+services:
+  meilisearch:
+    image: getmeili/meilisearch:v1.22
+    container_name: meilisearch
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:7700:7700"
+
+    environment:
+      MEILI_ENV: development
+      MEILI_MASTER_KEY: localMasterKey1234567890
+      MEILI_DB_PATH: /meili_data
+
+      # Batasi resource proses indexing
+      MEILI_MAX_INDEXING_MEMORY: 256MiB
+      MEILI_MAX_INDEXING_THREADS: 2
+
+      # Nonaktifkan analytics
+      MEILI_NO_ANALYTICS: "true"
+
+    volumes:
+      - ./meili_data:/meili_data
