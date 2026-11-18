@@ -1,0 +1,28 @@
+
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: rabbitmq
+    hostname: rabbitmq
+    restart: unless-stopped
+
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-admin}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-StrongPassword123!}
+
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+      - "5552:5552"
+
+    volumes:
+      - ./data/rabbitmq_data:/var/lib/rabbitmq
+      - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./definitions.json:/etc/rabbitmq/definitions.json:ro
+
+    command:
+      - sh
+      - -c
+      - |
+        rabbitmq-plugins enable --offline rabbitmq_stream rabbitmq_stream_management
+        exec rabbitmq-server

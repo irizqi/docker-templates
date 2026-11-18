@@ -1,0 +1,28 @@
+
+{
+  "users": [],
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
+  "permissions": [],
+  "exchanges": [],
+  "queues": [
+    {
+      "name": "events",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "stream",
+        "x-max-age": "7D",
+        "x-max-length-bytes": 10737418240
+      }
+    }
+  ],
+  "bindings": [],
+  "policies": [],
+  "parameters": [],
+  "global_parameters": []
+}

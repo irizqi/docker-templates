@@ -1,0 +1,82 @@
+
+name: apisix-local
+
+services:
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.21
+    container_name: apisix-etcd
+    environment:
+      ETCD_NAME: etcd
+      ETCD_DATA_DIR: /etcd-data
+      ETCD_LISTEN_CLIENT_URLS: http://0.0.0.0:2379
+      ETCD_ADVERTISE_CLIENT_URLS: http://etcd:2379
+    volumes:
+      - ./data/etcd-data:/etcd-data
+    networks:
+      - apisix
+
+  apisix:
+    image: apache/apisix:3.19.0-debian
+    container_name: apisix
+    restart: unless-stopped
+    depends_on:
+      - etcd
+    ports:
+      - "9080:9080"
+      - "9180:9180"
+    environment:
+      ADMIN_KEY: local-admin-key
+    volumes:
+      - ./data/config.yaml:/usr/local/apisix/conf/config.yaml
+    networks:
+      - apisix
+
+  apisix-route-init:
+    image: curlimages/curl:8.17.0
+    container_name: apisix-route-init
+    restart: "no"
+    depends_on:
+      - apisix
+    environment:
+      ADMIN_KEY: local-admin-key
+    volumes:
+      - ./data/routes:/routes:ro
+      - ./data/plugin-configs:/plugin-configs:ro
+    command:
+      - sh
+      - -ec
+      - |
+        until curl --fail --silent --show-error \
+          -H "X-API-KEY: $$ADMIN_KEY" \
+          http://apisix:9180/apisix/admin/routes >/dev/null; do
+          echo 'Waiting for APISIX Admin API...'
+          sleep 2
+        done
+        for plugin_file in /plugin-configs/*.json; do
+          test -f "$$plugin_file" || continue
+          plugin_id=$${plugin_file##*/}
+          plugin_id=$${plugin_id%.json}
+          curl --fail --silent --show-error \
+            -H "X-API-KEY: $$ADMIN_KEY" \
+            -X PUT \
+            --data-binary @"$$plugin_file" \
+            "http://apisix:9180/apisix/admin/plugin_configs/$$plugin_id"
+          echo "Loaded plugin config: $$plugin_id"
+        done
+        for route_file in /routes/*-route.json; do
+          test -f "$$route_file" || continue
+          route_id=$${route_file##*/}
+          route_id=$${route_id%-route.json}
+          curl --fail --silent --show-error \
+            -H "X-API-KEY: $$ADMIN_KEY" \
+            -X PUT \
+            --data-binary @"$$route_file" \
+            "http://apisix:9180/apisix/admin/routes/$$route_id"
+          echo "Loaded route: $$route_id"
+        done
+    networks:
+      - apisix
+
+networks:
+  apisix:
+    driver: bridge
