@@ -1,0 +1,46 @@
+version: "3"
+
+services:
+  infisical:
+    image: infisical/infisical:latest-postgres
+    restart: unless-stopped
+    ports:
+      - 8080:8080
+    environment:
+      NODE_ENV: production
+      SITE_URL: http://localhost:8080
+      # Generate: openssl rand -hex 16
+      ENCRYPTION_KEY: 6c4802c75c8d973d4f6eb6f259517c8d
+      # Generate: openssl rand -base64 32
+      AUTH_SECRET: jhg6hln9P8eqPLE4Bk4Da00J5Jr4KAhHsb++LHJyMrY=
+      POSTGRES_USER: infisical
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: infisical
+      DB_CONNECTION_URI: postgres://infisical:password@db:5432/infisical
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  db:
+    image: postgres:14-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: infisical
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: infisical
+    volumes:
+      - ./db-data/:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U infisical -d infisical"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - ./redis-data/:/data
